@@ -50,6 +50,16 @@ Yerel analiz, "150 g tavuk ve 1 dilim ekmek" gibi çoklu yemek cümlelerini par�
    ```
 4. CORS: sunucu `cors()` kullandığı için farklı origin’den istekler kabul edilir. Gerekirse `server/index.ts`’te origin kısıtı ekleyin.
 
+### Tek sunucu olarak Render'da yayınlama (önerilen)
+
+Express hem API hem de `dist` ön yüzünü sunuyor. Render’da **Web Service** oluşturun:
+- Build Command: `npm install && npm run build`
+- Start Command: `npm start`
+- Environment: `NODE_VERSION` (ör. 20), ve istersen `OPENAI_API_KEY`, `OPENAI_MODEL`, `USDA_API_KEY`
+- Render otomatik `PORT` atar; uygulama bunu kullanır.
+
+Bu şekilde tek URL ile hem arayüz hem API çalışır (kullanıcı zorlanmadan girer).
+
 ## Apple cihazda kullanım (iOS PWA)
 
 ### Hızlı başlangıç
