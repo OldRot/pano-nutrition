@@ -136,7 +136,7 @@ export function AuthCard({ user, onAuthed, onLogout }: { user: AuthUser | null; 
       <h2>{mode === 'login' ? 'Giriş yap' : 'Kayıt ol'}</h2>
       <form className="form-grid" onSubmit={submit}>
         <label className="field">E-posta<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" /></label>
-        <label className="field">Şifre<input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
+        <label className="field">Şifre<input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
         {error && <p className="error-text">{error}</p>}
         <div className="button-row">
           <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Bekleyin…' : mode === 'login' ? 'Giriş yap' : 'Kayıt ol'}</button>
@@ -371,6 +371,8 @@ export function SettingsView({ targets, waterGoal, mealCount, onSave, onSaveWate
     setTimeout(() => setSaved(false), 2000)
   }
   function toggleTheme(next: 'light' | 'dark') {
+    document.documentElement.classList.add('theme-animating')
+    window.setTimeout(() => document.documentElement.classList.remove('theme-animating'), 420)
     setTheme(next)
     document.documentElement.setAttribute('data-theme', next)
     localStorage.setItem('pano.theme', next)
@@ -378,21 +380,26 @@ export function SettingsView({ targets, waterGoal, mealCount, onSave, onSaveWate
   return (
     <section className="settings-view">
       <AuthCard user={authUser} onAuthed={onAuthAuthed} onLogout={onAuthLogout} />
-      <span className="eyebrow">GÖRÜNÜM</span>
-      <h2>Tema</h2>
-      <div className="theme-toggle">
-        <button className={theme === 'light' ? 'active' : ''} onClick={() => toggleTheme('light')}><Sun size={16} /> Açık</button>
-        <button className={theme === 'dark' ? 'active' : ''} onClick={() => toggleTheme('dark')}><Moon size={16} /> Koyu</button>
+      <div className="settings-block">
+        <span className="eyebrow">GÖRÜNÜM</span>
+        <h2>Tema</h2>
+        <div className="theme-toggle">
+          <button className={theme === 'light' ? 'active' : ''} onClick={() => toggleTheme('light')}><Sun size={16} /> Açık</button>
+          <button className={theme === 'dark' ? 'active' : ''} onClick={() => toggleTheme('dark')}><Moon size={16} /> Koyu</button>
+        </div>
       </div>
-      <span className="eyebrow">GÜNLÜK HEDEFLERİN</span>
-      <h2>Takip ölçeğini ayarla.</h2>
-      <p>Değişiklikler yalnızca bu cihazda saklanır ve hemen uygulanır.</p>
-      <MacroFields values={draft} onChange={update} className="settings-fields" />
-      <GoalCalculator targets={draft} onApply={setDraft} />
-      <div className="target-fields settings-fields">
-        <label><span>Su hedefi</span><div><input type="number" min={1} max={20} value={goalDraft} onChange={(event) => setGoalDraft(toNumber(event.target.value))} /><small>bardak</small></div></label>
+      <div className="settings-block">
+        <span className="eyebrow">GÜNLÜK HEDEFLERİN</span>
+        <h2>Takip ölçeğini ayarla.</h2>
+        <p>Değişiklikler yalnızca bu cihazda saklanır ve hemen uygulanır.</p>
+        <MacroFields values={draft} onChange={update} className="settings-fields" />
+        <GoalCalculator targets={draft} onApply={setDraft} />
+        <div className="target-fields settings-fields">
+          <label><span>Su hedefi</span><div><input type="number" min={1} max={20} value={goalDraft} onChange={(event) => setGoalDraft(toNumber(event.target.value))} /><small>bardak</small></div></label>
+        </div>
+        <button className="primary-button full" onClick={save}>{saved ? <>Kaydedildi <Check size={18} /></> : 'Değişiklikleri kaydet'}</button>
       </div>
-      <button className="primary-button full" onClick={save}>{saved ? <>Kaydedildi <Check size={18} /></> : 'Değişiklikleri kaydet'}</button>
+      <div className="settings-block">
       <div className="data-card">
         <div><strong>Yerel kayıtların</strong><span>{mealCount} yemek kaydı{storageInfo ? ` · ${storageInfo.usedMb} MB / ${storageInfo.quotaMb} MB` : ''}</span></div>
         <button className="danger-button" onClick={() => confirm('Tüm yemek geçmişi ve su kayıtları silinsin mi?') && onClear()}>Geçmişi temizle</button>
@@ -405,6 +412,7 @@ export function SettingsView({ targets, waterGoal, mealCount, onSave, onSaveWate
         </div>
       </div>
       <div className="settings-note"><strong>Gizlilik</strong><p>Kayıtlar bu tarayıcıda saklanır. Analiz için gönderilen fotoğraf sunucuda kalıcı olarak tutulmaz.</p></div>
+      </div>
     </section>
   )
 }

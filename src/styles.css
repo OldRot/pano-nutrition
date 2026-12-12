@@ -414,3 +414,36 @@ body { line-height: 1.55; }
 .meal-card .delete-button { min-width: 40px; min-height: 40px; }
 .mode-switch button { min-height: 44px; }
 .category-chips button { min-height: 38px; }
+
+/* --- Panels, forms & buttons (previously unstyled classes) --- */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 22px; margin-bottom: 20px; }
+.form-grid { display: grid; gap: 14px; }
+.field { display: grid; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.field input { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; }
+.field input:focus-visible { outline: 3px solid rgba(226,100,60,.45); outline-offset: 2px; }
+.secondary-button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 14px; padding: 11px 16px; font-weight: 600; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 14px; transition: transform .18s ease, background .18s ease; }
+.secondary-button:hover { background: var(--surface-2); }
+.secondary-button:active { transform: scale(.97); }
+.button-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.error-text { color: #b3261e; font-size: 12px; margin: 0; }
+:root[data-theme="dark"] .error-text { color: #f0a090; }
+.muted { color: var(--muted); }
+
+/* Smooth theme transitions */
+html.theme-animating, html.theme-animating *, html.theme-animating *::before, html.theme-animating *::after { transition: background-color .35s ease, color .35s ease, border-color .35s ease, box-shadow .35s ease !important; }
+
+/* Settings blocks (mobile: stacked cards) */
+.settings-block { margin-bottom: 20px; }
+.settings-block h2 { margin-top: 6px; }
+
+/* --- Desktop layout (distinct from mobile) --- */
+@media (min-width: 1024px) {
+  .app-shell { max-width: 1140px; padding-left: 32px; padding-right: 32px; }
+  .meal-list { grid-template-columns: 1fr 1fr; }
+  .setup-shell { max-width: 840px; }
+  .settings-view { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  .settings-view > .panel { grid-column: 1 / -1; margin-bottom: 0; }
+  .settings-view > .settings-block { margin-bottom: 0; }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid .button-row, .form-grid > div { grid-column: 1 / -1; }
+}
