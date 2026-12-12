@@ -77,10 +77,20 @@ export function estimateGrams(text: string, food?: FoodCandidate): number {
   return amount
 }
 
+const foldText = (value: string): string =>
+  value
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .replace(/ş/g, 's')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+
 export function matchLocalFood(text: string): FoodCandidate | undefined {
-  const lower = text.toLocaleLowerCase('tr-TR')
+  const folded = foldText(text)
   return LOCAL_CATALOG
-    .map((item) => ({ item, score: item.aliases.reduce((max, alias) => lower.includes(alias) ? Math.max(max, alias.length) : max, 0) }))
+    .map((item) => ({ item, score: item.aliases.reduce((max, alias) => { const foldedAlias = foldText(alias); return folded.includes(foldedAlias) ? Math.max(max, foldedAlias.length) : max }, 0) }))
     .sort((a, b) => b.score - a.score)
     .find((result) => result.score > 0)?.item
 }

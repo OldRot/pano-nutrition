@@ -71,4 +71,48 @@ export const FOODS: Food[] = [
   f("sweet-potato-100g", "Tatlı patates", ["tatli patates", "tatlı patates"], "sebze", [86, 1.6, 20, 0.1], [p("1 orta boy", 130)]),
   f("mushroom-100g", "Mantar", ["mantar", "mushroom"], "sebze", [22, 3.1, 3.3, 0.3], [p("1 kase", 70)]),
   f("cabbage-100g", "Lahana", ["lahana", "cabbage"], "sebze", [25, 1.3, 5.8, 0.1], [p("1 kase", 150)]),
+  // Et ve Balık
+  f("chicken-breast-100g", "Tavuk Göğsü", ["tavuk göğsü", "tavuk gogsu", "tavuk", "chicken breast", "chicken"], "et-balik", [165, 31, 0, 3.6], [p("1 parça", 150)]),
+  f("turkey-breast-100g", "Hindi Göğsü", ["hindi göğsü", "hindi gogsu", "hindi", "turkey"], "et-balik", [135, 30, 0, 1.5], [p("1 parça", 150)]),
+  f("ground-beef-100g", "Kıyma (dana)", ["kıyma", "kiyma", "dana kıyma", "ground beef"], "et-balik", [250, 26, 0, 15], [p("1 köfte", 120)]),
+  f("steak-100g", "Dana Biftek", ["biftek", "dana biftek", "steak"], "et-balik", [271, 25, 0, 18], [p("1 parça", 200)]),
+  f("salmon-100g", "Somon", ["somon", "salmon"], "et-balik", [208, 20, 0, 12], [p("1 fileto", 180)]),
+  f("tuna-100g", "Ton Balığı", ["ton balığı", "ton baligi", "tuna", "ton"], "et-balik", [132, 28, 0, 1], [p("1 kutu", 120)]),
+  f("egg-100g", "Yumurta", ["yumurta", "egg", "eggs"], "et-balik", [143, 12.6, 0.7, 9.5], [p("1 adet", 50)]),
+  // Süt Ürünleri
+  f("yogurt-100g", "Yoğurt", ["yoğurt", "yogurt", "sade yoğurt"], "sut", [59, 3.5, 4.7, 3.3], [p("1 kase", 170)]),
+  f("milk-100g", "Süt", ["süt", "sut", "milk"], "sut", [63, 3.2, 4.8, 3.3], [p("1 bardak", 240)]),
+  f("white-cheese-100g", "Beyaz Peynir", ["beyaz peynir", "peynir", "white cheese", "cheese"], "sut", [264, 14, 1.1, 21], [p("1 kibrit kutusu", 40)]),
+  f("cheddar-100g", "Kaşar Peyniri", ["kaşar peyniri", "kasar peyniri", "kaşar", "kasar", "cheddar"], "sut", [416, 25, 1.3, 34], [p("1 dilim", 30)]),
+  f("butter-100g", "Tereyağı", ["tereyağı", "tereyagi", "butter"], "sut", [717, 0.9, 0.1, 81], [p("1 tatlı kaşığı", 10)]),
+  // Tahıl ve Ekmek
+  f("bread-100g", "Ekmek", ["ekmek", "bread", "beyaz ekmek"], "tahil", [265, 9, 49, 3.2], [p("1 dilim", 28), p("1 somun", 400)]),
+  f("white-rice-cooked-100g", "Pirinç Pilavı", ["pirinç pilavı", "pirinc pilavi", "pilav", "rice"], "tahil", [130, 2.7, 28, 0.3], [p("1 kase (pişmiş)", 160)]),
+  f("pasta-cooked-100g", "Makarna", ["makarna", "pasta", "spaghetti"], "tahil", [158, 5.8, 31, 0.9], [p("1 kase (pişmiş)", 180)]),
+  f("oats-100g", "Yulaf", ["yulaf", "oats", "yulaf ezmesi"], "tahil", [389, 16.9, 66, 6.9], [p("1/2 su bardağı (kuru)", 40)]),
+  f("bulgur-cooked-100g", "Bulgur Pilavı", ["bulgur pilavı", "bulgur pilavi", "bulgur"], "tahil", [83, 3.1, 19, 0.3], [p("1 kase (pişmiş)", 180)], true),
+  // Baklagil
+  f("lentils-cooked-100g", "Mercimek", ["mercimek", "lentils", "kırmızı mercimek"], "baklagil", [116, 9, 20, 0.4], [p("1 kase (pişmiş)", 198)]),
+  f("chickpeas-cooked-100g", "Nohut", ["nohut", "chickpeas"], "baklagil", [164, 9, 27, 2.6], [p("1 kase", 164)]),
+  f("beans-cooked-100g", "Kuru Fasulye", ["kuru fasulye", "fasulye", "beans"], "baklagil", [140, 9, 25, 0.5], [p("1 kase (pişmiş)", 180)]),
+  // Kuruyemiş
+  f("almonds-100g", "Badem", ["badem", "almonds", "almond"], "kuruyemis", [579, 21, 22, 50], [p("1 avuç", 28)]),
+  f("walnuts-100g", "Ceviz", ["ceviz", "walnuts", "walnut"], "kuruyemis", [654, 15, 14, 65], [p("1 avuç", 28)]),
+  f("hazelnuts-100g", "Fındık", ["fındık", "findik", "hazelnut"], "kuruyemis", [628, 15, 17, 61], [p("1 avuç", 28)]),
+  // Türk Yemekleri
+  f("kofta-100g", "Köfte", ["köfte", "kofte", "meatballs"], "yemek", [250, 17, 5, 18], [p("3 köfte", 150)], true),
+  f("manti-100g", "Mantı", ["mantı", "manti"], "yemek", [280, 12, 38, 9], [p("1 kase", 200)], true),
+  // Atıştırmalık
+  f("chips-28g", "Cips", ["cips", "chips", "patates cipsi"], "atistirmalik", [536, 7, 53, 34], [p("1 paket (28 g)", 28)]),
+  f("chocolate-100g", "Çikolata", ["çikolata", "cikolata", "chocolate"], "atistirmalik", [546, 5, 61, 31], [p("1 kare", 12), p("1 paket", 80)]),
+  f("biscuit-100g", "Bisküvi", ["bisküvi", "biskuvi", "biscuit", "cookie"], "atistirmalik", [504, 7, 72, 23], [p("1 adet", 12)], true),
+  f("popcorn-100g", "Patlamış Mısır", ["patlamış mısır", "patlamis misir", "popcorn"], "atistirmalik", [387, 13, 78, 4.5], [p("1 kase", 28)]),
+  // İçecek
+  f("cola-100g", "Kola", ["kola", "cola", "coca cola"], "icecek", [42, 0, 10.6, 0], [p("1 kutu", 330)]),
+  f("orange-juice-100g", "Portakal Suyu", ["portakal suyu", "orange juice", "meyve suyu"], "icecek", [45, 0.7, 10.4, 0.2], [p("1 bardak", 240)]),
+  f("ayran-100g", "Ayran", ["ayran"], "icecek", [35, 1.9, 1.7, 1.6], [p("1 bardak", 240)], true),
+  // Fast Food
+  f("hamburger-100g", "Hamburger", ["hamburger", "burger"], "fast-food", [295, 17, 30, 14], [p("1 adet", 220)], true),
+  f("pizza-100g", "Pizza", ["pizza"], "fast-food", [266, 11, 33, 10], [p("1 dilim", 125)], true),
+  f("fries-100g", "Patates Kızartması", ["patates kızartması", "patates kizartmasi", "kızartma patates", "fries"], "fast-food", [312, 3.4, 41, 15], [p("1 orta boy", 117)], true),
 ];

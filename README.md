@@ -1,123 +1,104 @@
-# Pano — Kişisel Beslenme Takibi
+<p align="center">
+  <img src="assets/cover.svg" alt="Pano — Personal Nutrition Tracking Application" width="900">
+</p>
 
-Apple cihazlarda kullanılmak üzere tasarlanmış mobil öncelikli PWA. Fotoğraf veya metinle yemek eklenir; kcal, protein, karbonhidrat ve yağ hedefleri cihazda tutulur.
+<h1 align="center">Pano — Kişisel Beslenme Takip Uygulaması</h1>
+<p align="center"><strong>Personal Nutrition Tracking Application</strong></p>
 
-## Neler var?
+<p align="center">
+  <a href="https://nutrition-pwa.onrender.com"><strong>Canlı Uygulama / Live App</strong></a>
+</p>
 
-- **Hedef kurulumu** — hazır şablonlar veya yaş/boy/kilo/hareket düzeyine göre Mifflin-St Jeor hesaplayıcısı
-- **Fotoğraf veya metinle yemek ekleme** — AI varsa görselden, yoksa yerel katalogdan analiz
+<p align="center">
+  <img src="https://img.shields.io/badge/React_%2B_TypeScript-3178C6?style=for-the-badge" alt="React + TypeScript">
+  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge" alt="Vite">
+  <img src="https://img.shields.io/badge/Express-000000?style=for-the-badge" alt="Express">
+  <img src="https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge" alt="PWA">
+  <img src="https://img.shields.io/badge/Platform-iOS_%C2%B7_Android_%C2%B7_Desktop-lightgrey?style=for-the-badge" alt="iOS, Android, Desktop">
+</p>
+
+Pano, mobil öncelikli bir kişisel beslenme takip uygulamasıdır. Fotoğraf veya metinle yemek eklenir; kalori ve makro besinler yapay zekâ ile — ya da yapay zekâ yoksa yerel besin kataloğu ve USDA FoodData Central ile — tahmin edilir. **iOS, Android ve masaüstünde** (PWA olarak kurulabilir şekilde) çalışır.
+
+*Pano is a mobile-first personal nutrition tracking PWA that runs on iOS, Android and desktop.*
+
+## Özellikler
+
+- **Hedef kurulumu** — hazır şablonlar veya yaş/boy/kilo/hareket düzeyine göre Mifflin–St Jeor hesaplayıcısı
+- **Fotoğraf veya metinle yemek ekleme** — yapay zekâ varsa görselden, yoksa yerel katalogdan analiz
 - **Manuel giriş** — analiz olmadan doğrudan makro girme
-- **Düzenleme** — eklenen kaydın adını, tarihini ve makrolarını düzeltme
-- **Tekrar ekle** — son yemeklerden tek dokunuşla kopyalama
+- **Besin kütüphanesi** — Türkçe/İngilizce arama, kategori filtreleri ve porsiyon ölçekleme
+- **Kayıt düzenleme ve tekrar ekleme** — son yemeklerden tek dokunuşla kopyalama
 - **Günlük takip** — kalan kalori/makro, öğün listesi, 7 günlük mini grafik
 - **Su takibi** — günlük bardak hedefi ve gün bazında kayıt
 - **Takvim** — aylık kayıt görünümü, günlere hızlı geçiş, aylık ortalama
+- **Hesap ve senkronizasyon** — e-posta veya Google ile giriş, kullanıcı verisi senkronu
 - **Yedekleme** — tüm veriyi JSON olarak dışa/içe aktarma
 - **Kota koruması** — fotoğraflar tarayıcıda sıkıştırılır; depolama dolunca kayıtlar korunur
 
-## Çalıştırma
+## Teknolojiler
+
+- **Ön yüz:** React + TypeScript + Vite, PWA (manifest + service worker)
+- **Arka uç:** Node.js + Express (AI analizi, kimlik doğrulama, veri senkronu)
+- **Veri:** Tarayıcı yerel deposu + isteğe bağlı hesap senkronu
+- **Besin verisi:** USDA FoodData Central + yerel katalog
+
+## Kurulum (yerel)
 
 ```bash
 npm install
-cp .env.example .env
+cp .env.example .env   # ortam değişkenlerini düzenleyin
 npm run dev
 ```
 
 Uygulama `http://localhost:5173`, API `http://localhost:8787` adresinde çalışır.
 
-## Yapay zekâ analizi
+| Komut | Açıklama |
+|-------|----------|
+| `npm run dev` | Geliştirme (Vite + Express) |
+| `npm run build` | Üretim derlemesi (TypeScript + Vite) |
+| `npm start` | API + ön yüz sunucusu |
+| `npm test` | Testler (Vitest) |
+| `npm run typecheck` | Tip kontrolü |
 
-`.env` dosyasına `OPENAI_API_KEY` ekleyin. Anahtar yalnızca Express sunucusunda kalır. Anahtar yoksa uygulama yerel gıda kataloğu ve USDA FoodData Central ile tahmini analiz yapar.
+## Ortam değişkenleri
 
 ```env
-OPENAI_API_KEY=...
+OPENAI_API_KEY=...       # isteğe bağlı: görsel/metin AI analizi
 OPENAI_MODEL=gpt-4.1-mini
-USDA_API_KEY=...
+USDA_API_KEY=...         # isteğe bağlı: USDA FoodData Central
+JWT_SECRET=...           # üretimde zorunlu, rastgele uzun değer
+GOOGLE_CLIENT_ID=...     # isteğe bağlı: Google ile giriş
+GOOGLE_CLIENT_SECRET=...
+GOOGLE_REDIRECT_URI=...
+APP_BASE_URL=...
 ```
 
-Yerel analiz, "150 g tavuk ve 1 dilim ekmek" gibi çoklu yemek cümlelerini parçalayıp her bileşeni ayrı eşleştirir. Miktar yazılmazsa 100 g varsayılır; `yarım`, `çeyrek`, `iki adet`, `bir kase` gibi ifadeler anlaşılır.
+Yerel analiz, "150 g tavuk ve 1 dilim ekmek" gibi çoklu yemek cümlelerini parçalayıp her bileşeni ayrı eşleştirir. Miktar yazılmazsa 100 g varsayılır; `yarım`, `çeyrek`, `iki adet`, `bir kase` gibi ifadeler anlaşılır. Fotoğraf analiz sırasında API'ye gönderilir; sunucuda kalıcı dosya olarak saklanmaz ve fotoğraflar cihazda saklanmadan önce küçültülüp JPEG'e çevrilir.
 
-### Ayrı backend (GitHub Pages vb.)
+## Yayınlama (Render — tek servis, önerilen)
 
-Ön yüzü statik hostlarken API’yi ayrı bir sunucuda çalıştırmak için build öncesi `VITE_API_BASE_URL` ayarlayın (örn. `https://api.example.com`). Bu adres sonunda `/api` içermeden verilmelidir; istekler `${VITE_API_BASE_URL}/api/...` şeklinde gider.
+Express hem API'yi hem de derlenmiş ön yüzü sunar. Render'da **Web Service** oluşturun:
 
-**Hızlı yol (Render/Railway benzeri):**
-1. Bu repo’yu backend olarak deploy edin (Node). Başlangıç komutu: `npm install && npm run build && npm start` (veya ayrı build adımı). `PORT` ortam değişkeni kullanılır.
-2. Ortam değişkenlerini ekleyin: `OPENAI_API_KEY` (opsiyonel), `OPENAI_MODEL` (örn. `gpt-4.1-mini`), `USDA_API_KEY` (opsiyonel), `JWT_SECRET` (üretimde zorunlu, rastgele uzun değer).
-3. Deploy sonrası verdiği URL’i ön yüz build’inde kullanın:
-   ```bash
-   VITE_API_BASE_URL=https://pano-api.onrender.com npm run build
-   ```
-4. CORS: sunucu `cors()` kullandığı için farklı origin’den istekler kabul edilir.
+- **Build Command:** `npm install && npm run build`
+- **Start Command:** `npm start`
+- **Environment:** `NODE_VERSION` (örn. 20) ve yukarıdaki değişkenler (`PORT` Render tarafından atanır)
 
-### Google ile giriş (opsiyonel)
+Ayrı backend + statik ön yüz kurulumunda ön yüz build'inden önce `VITE_API_BASE_URL=https://api.example.com` ayarlayın (sonunda `/api` olmadan).
 
-Google Cloud Console’da OAuth 2.0 istemcisi oluşturun; yetkili yönlendirme URI’lerine ekleyin:
-- Yerel: `http://localhost:8787/api/auth/google/callback`
-- Canlı: `https://SENIN-ALANIN/api/auth/google/callback`
+## PWA olarak kurulum
 
-Sunucu ortam değişkenleri: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; opsiyonel `GOOGLE_REDIRECT_URI`, `APP_BASE_URL`.
+- **Android (Chrome):** Menü → "Uygulamayı yükle" / "Ana ekrana ekle"
+- **iOS (Safari):** Paylaş → "Ana Ekrana Ekle"
+- **Masaüstü (Chrome/Edge):** Adres çubuğundaki kurulum simgesi
 
-### Tek sunucu olarak Render'da yayınlama (önerilen)
+HTTPS gereklidir. Uygulama tam ekran (standalone) modda, çevrimdışı kabuk ve güvenli alan desteğiyle çalışır.
 
-Express hem API hem de `dist` ön yüzünü sunuyor. Render’da **Web Service** oluşturun:
-- Build Command: `npm install && npm run build`
-- Start Command: `npm start`
-- Environment: `NODE_VERSION` (ör. 20), ve istersen `OPENAI_API_KEY`, `OPENAI_MODEL`, `USDA_API_KEY`
-- Render otomatik `PORT` atar; uygulama bunu kullanır.
+## Gizlilik
 
-Bu şekilde tek URL ile hem arayüz hem API çalışır (kullanıcı zorlanmadan girer).
-
-## Apple cihazda kullanım (iOS PWA)
-
-### Hızlı başlangıç
-1. Uygulamayı bir **HTTPS** sunucusunda yayınlayın (iOS PWA için HTTPS zorunludur)
-2. Safari'de adresi açın
-3. **Paylaş** butonuna basın → **Ana Ekrana Ekle** seçin
-4. Ana ekrandan açın; uygulama tam ekran (standalone) modunda çalışır
-
-### iOS PWA Özellikleri
-- ✅ **Tam ekran çalışma** — Adres çubuğu ve tarayıcı chrome'ı gizlenir
-- ✅ **Ana ekran ikonu** — 180x180, 167x167, 152x152, 120x120, 76x76, 60x60, 58x58, 40x40, 29x29 boyutlarında optimize edilmiş ikonlar
-- ✅ **Splash ekranlar** — Tüm iPhone/iPad modelleri için portrait splash screen'ler
-- ✅ **Offline çalışma** — Service Worker ile kabuk ve varlıklar önbelleğe alınır
-- ✅ **Yükleme banner'ı** — Safari'de ilk ziyaretinizde "Ana Ekrana Ekle" ipucu gösterilir
-- ✅ **Güvenli alan desteği** — Dynamic Island, Home Indicator, notch alanları için `env(safe-area-inset-*)` kullanımı
-- ✅ **Kısayollar** — Ana ekran ikonuna uzun basarak "Yemek Ekle" ve "Geçmiş" hızlı erişimi
-
-### Test etme (Geliştirme)
-```bash
-# Yerel ağ üzerinden test için (iPhone/iPad aynı WiFi'de olmalı)
-npm run dev -- --host 0.0.0.0
-# Sonra iOS cihazdan http://<bilgisayar-ip>:5173 adresini açın
-```
-
-### Üretim Dağıtımı
-```bash
-npm run build    # dist/ klasörüne üretim derlemesi
-npm start        # API + dist sunucusu (HTTPS için reverse proxy önerilir)
-```
-
-**Önemli:** iOS'ta PWA çalışması için **HTTPS** zorunludur. Geliştirme sırasında `mkcert` ile yerel sertifika oluşturabilir veya `ngrok`/`cloudflare tunnel` kullanabilirsiniz.
-
-## Veri Gizliliği
-- Yemek geçmişi, su kayıtları ve hedefler tarayıcının **yerel deposunda (localStorage)** tutulur
-- Fotoğraf analiz sırasında API'ye gönderilir; sunucuda **kalıcı dosya olarak saklanmaz**
-- Fotoğraflar cihazda saklanmadan önce küçültülüp JPEG'e çevrilir
-- Analitik, üçüncü taraf takip veya reklam yoktur
-
-## Komutlar
-
-```bash
-npm run dev        # geliştirme (Vite + Express)
-npm run build      # üretim derlemesi (TypeScript + Vite)
-npm start          # API + dist sunucusu
-npm test           # testler (Vitest)
-npm run typecheck  # TypeScript kontrolü
-```
-
-## GitHub Pages (statik yayın)
-
-Bu repo’da `.github/workflows/deploy.yml` var. GitHub’da repo açtıktan sonra push edin ve **Settings → Pages → Source: GitHub Actions** seçin. Not: Varsayılan olarak Pages yalnızca ön yüzü sunar; `/api` (AI analizi) çalışmaz, **Manuel giriş** ve **Besin Kütüphanesi** kullanılabilir. AI analizi için ayrı bir backend deploy edip build’de `VITE_API_BASE_URL` ayarlayabilirsiniz.
+Yemek geçmişi, su kayıtları ve hedefler tarayıcının yerel deposunda tutulur (giriş yapılmışsa hesabınızla senkronize edilir). Fotoğraflar sunucuda kalıcı dosya olarak saklanmaz. Analitik, üçüncü taraf takip veya reklam yoktur.
 
 > Uygulama genel beslenme takibi amaçlıdır; tıbbi tavsiye yerine geçmez.
+
+---
+
+<p align="center">TAILLESS FOX arşivi · Rot © 2026</p>

@@ -2,7 +2,7 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#f3efe5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#121c1a" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -79,7 +79,7 @@
               max-width: 90vw;
               width: 340px;
               animation: slideUp 0.3s ease-out;
-              font-family: 'DM Sans', sans-serif;
+              font-family: 'Inter', system-ui, sans-serif;
             `;
             
             const style = document.createElement('style');
@@ -87,7 +87,7 @@
               @keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
               #ios-install-banner .banner-content { display: flex; align-items: flex-start; gap: 12px; flex: 1; }
               #ios-install-banner svg { flex-shrink: 0; margin-top: 2px; }
-              #ios-install-banner strong { display: block; font-size: 15px; font-weight: 600; margin-bottom: 2px; font-family: 'Fraunces', serif; }
+              #ios-install-banner strong { display: block; font-size: 15px; font-weight: 700; margin-bottom: 2px; font-family: 'Inter', system-ui, sans-serif; }
               #ios-install-banner span { font-size: 12px; opacity: 0.8; line-height: 1.4; }
               #ios-install-banner button { background: none; border: none; color: #f3efe5; font-size: 24px; cursor: pointer; padding: 0; line-height: 1; opacity: 0.7; }
               #ios-install-banner button:hover { opacity: 1; }

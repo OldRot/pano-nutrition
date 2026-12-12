@@ -405,3 +405,12 @@ body { line-height: 1.55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* --- Touch targets & cross-platform sizing (all platforms, WCAG-friendly) --- */
+.icon-button { min-width: 44px; min-height: 44px; }
+.ghost-button { min-height: 42px; }
+.bottom-nav button { min-width: 54px; min-height: 52px; }
+.week-day { min-height: 62px; }
+.meal-card .delete-button { min-width: 40px; min-height: 40px; }
+.mode-switch button { min-height: 44px; }
+.category-chips button { min-height: 38px; }
