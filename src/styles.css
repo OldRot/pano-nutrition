@@ -443,7 +443,7 @@ html.theme-animating, html.theme-animating *, html.theme-animating *::before, ht
   .setup-shell { max-width: 840px; }
   .settings-view { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   .settings-view > .panel { grid-column: 1 / -1; margin-bottom: 0; }
-  .settings-view > .settings-block { margin-bottom: 0; }
+  .settings-view > .settings-block { margin-bottom: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
   .form-grid { grid-template-columns: 1fr 1fr; }
   .form-grid .button-row, .form-grid > div { grid-column: 1 / -1; }
 }
