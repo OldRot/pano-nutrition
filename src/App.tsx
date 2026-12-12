@@ -12,6 +12,7 @@ import {
   WaterCard,
   WeekStrip,
 } from './components'
+import { apiUrl } from './api'
 import { emptyMacros, clampTargets, copyMeal, recentMeals, remainingMacros, sumMacros } from './lib/nutrition'
 import {
   addDays,
@@ -60,6 +61,7 @@ export default function App() {
   const consumed = useMemo(() => sumMacros(todayMeals), [todayMeals])
   const remaining = useMemo(() => targets ? remainingMacros(targets, consumed) : { ...emptyMacros }, [targets, consumed])
   const waterGlasses = water[selectedDate] ?? 0
+  const recentNames = useMemo(() => meals.slice(-10).map((meal) => meal.mealName), [meals])
 
   useEffect(() => { saveWater(water) }, [water])
 
@@ -82,18 +84,18 @@ export default function App() {
     if (!targets) return
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      fetch('/api/suggest', {
+      fetch(apiUrl('/api/suggest'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
-        body: JSON.stringify({ remaining, recentMeals: meals.slice(-10).map((meal) => meal.mealName) }),
+        body: JSON.stringify({ remaining, recentMeals: recentNames }),
       })
         .then((response) => response.ok ? response.json() : Promise.reject(new Error('suggest failed')))
         .then((data) => setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : fallbackSuggestions))
         .catch(() => { if (!controller.signal.aborted) setSuggestions(fallbackSuggestions) })
     }, 500)
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [targets, remaining.calories, remaining.protein, remaining.carbs, remaining.fat, meals.length])
+  }, [targets, remaining, recentNames])
 
   // iOS home-screen shortcuts: /?add=meal and /?tab=history
   useEffect(() => {

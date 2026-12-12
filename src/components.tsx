@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { FOODS, FOOD_CATEGORIES } from './data/foods'
 import type { Food, FoodCategory } from './data/foods'
+import { apiUrl } from './api'
 import { compressImage } from './image'
 import { clampGrams, defaultGrams, scaleFoodMacros, searchFoods } from './lib/foodSearch'
 import { activityLabels, calculateTargets, clampTargets, energySplit, macroPercent, newId, toNumber, WATER_GLASS_ML } from './lib/nutrition'
@@ -570,7 +571,7 @@ export function MealComposer({ date, recent, onClose, onSave, onQuickAdd }: Comp
     if (!description.trim() && !image) { setError('Bir fotoğraf seç ya da ne yediğini yaz.'); return }
     setLoading(true); setError('')
     try {
-      const response = await fetch('/api/analyze', {
+      const response = await fetch(apiUrl('/api/analyze'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ description, imageDataUrl: image }),

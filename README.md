@@ -37,6 +37,10 @@ USDA_API_KEY=...
 
 Yerel analiz, "150 g tavuk ve 1 dilim ekmek" gibi çoklu yemek cümlelerini parçalayıp her bileşeni ayrı eşleştirir. Miktar yazılmazsa 100 g varsayılır; `yarım`, `çeyrek`, `iki adet`, `bir kase` gibi ifadeler anlaşılır.
 
+### Ayrı backend (GitHub Pages vb.)
+
+Ön yüzü statik hostlarken API’yi ayrı bir sunucuda çalıştırmak için build öncesi `VITE_API_BASE_URL` ayarlayın (örn. `https://api.example.com`). Bu adres sonunda `/api` içermeden verilmelidir; istekler `${VITE_API_BASE_URL}/api/...` şeklinde gider.
+
 ## Apple cihazda kullanım (iOS PWA)
 
 ### Hızlı başlangıç
@@ -87,6 +91,6 @@ npm run typecheck  # TypeScript kontrolü
 
 ## GitHub Pages (statik yayın)
 
-Bu repo’da `.github/workflows/deploy.yml` var. GitHub’da repo açtıktan sonra push edin ve **Settings → Pages → Source: GitHub Actions** seçin. Not: Pages yalnızca ön yüzü sunar; `/api` (AI analizi) çalışmaz, **Manuel giriş** ve **Besin Kütüphanesi** kullanılabilir.
+Bu repo’da `.github/workflows/deploy.yml` var. GitHub’da repo açtıktan sonra push edin ve **Settings → Pages → Source: GitHub Actions** seçin. Not: Varsayılan olarak Pages yalnızca ön yüzü sunar; `/api` (AI analizi) çalışmaz, **Manuel giriş** ve **Besin Kütüphanesi** kullanılabilir. AI analizi için ayrı bir backend deploy edip build’de `VITE_API_BASE_URL` ayarlayabilirsiniz.
 
 > Uygulama genel beslenme takibi amaçlıdır; tıbbi tavsiye yerine geçmez.
