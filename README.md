@@ -41,6 +41,15 @@ Yerel analiz, "150 g tavuk ve 1 dilim ekmek" gibi çoklu yemek cümlelerini par�
 
 Ön yüzü statik hostlarken API’yi ayrı bir sunucuda çalıştırmak için build öncesi `VITE_API_BASE_URL` ayarlayın (örn. `https://api.example.com`). Bu adres sonunda `/api` içermeden verilmelidir; istekler `${VITE_API_BASE_URL}/api/...` şeklinde gider.
 
+**Hızlı yol (Render/Railway benzeri):**
+1. Bu repo’yu backend olarak deploy edin (Node). Başlangıç komutu: `npm install && npm run build && npm start` (veya ayrı build adımı). `PORT` ortam değişkeni kullanılır.
+2. Ortam değişkenlerini ekleyin: `OPENAI_API_KEY` (opsiyonel), `OPENAI_MODEL` (örn. `gpt-4.1-mini`), `USDA_API_KEY` (opsiyonel).
+3. Deploy sonrası verdiği URL’i (örn. `https://pano-api.onrender.com`) ön yüz build’inde kullanın:
+   ```bash
+   VITE_API_BASE_URL=https://pano-api.onrender.com npm run build
+   ```
+4. CORS: sunucu `cors()` kullandığı için farklı origin’den istekler kabul edilir. Gerekirse `server/index.ts`’te origin kısıtı ekleyin.
+
 ## Apple cihazda kullanım (iOS PWA)
 
 ### Hızlı başlangıç
