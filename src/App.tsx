@@ -12,7 +12,7 @@ import {
   WaterCard,
   WeekStrip,
 } from './components'
-import { apiUrl } from './api'
+import { apiUrl, apiMe, setAuthToken, apiGetMeData, apiPutMeData, type AuthUser } from './api'
 import { emptyMacros, clampTargets, copyMeal, recentMeals, remainingMacros, sumMacros } from './lib/nutrition'
 import {
   addDays,
@@ -54,6 +54,7 @@ export default function App() {
   const [editingMeal, setEditingMeal] = useState<Meal | null>(null)
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [toast, setToast] = useState<Toast | null>(null)
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null)
   const [storageInfo, setStorageInfo] = useState<{ usedMb: number; quotaMb: number } | null>(null)
   const todayRef = useRef(todayKey())
 
@@ -97,19 +98,56 @@ export default function App() {
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [targets, remaining, recentNames])
 
-  // iOS home-screen shortcuts: /?add=meal and /?tab=history
+  // iOS home-screen shortcuts + Google OAuth token
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const wantsHistory = params.get('tab') === 'history'
     const wantsMeal = params.get('add') === 'meal'
-    if (wantsHistory || wantsMeal) {
+    const authToken = params.get('auth_token')
+    if (wantsHistory || wantsMeal || authToken) {
       queueMicrotask(() => {
         if (wantsHistory) setTab('history')
         if (wantsMeal) setComposerOpen(true)
+        if (authToken) {
+          setAuthToken(authToken)
+          apiMe().then((u) => setAuthUser(u)).catch(() => setAuthUser(null))
+        }
       })
     }
     if (params.toString()) window.history.replaceState({}, '', window.location.pathname)
   }, [])
+
+  useEffect(() => {
+    apiMe().then(setAuthUser).catch(() => setAuthUser(null))
+  }, [])
+
+  useEffect(() => {
+    if (!authUser) return
+    let cancelled = false
+    apiGetMeData().then((data) => {
+      if (cancelled) return
+      const hasServer = (Array.isArray(data.meals) && data.meals.length > 0) || data.targets != null || (data.water && typeof data.water === 'object' && Object.keys(data.water).length > 0)
+      if (hasServer) {
+        if (data.targets) setTargets(clampTargets(data.targets as Targets))
+        if (Array.isArray(data.meals)) setMeals(data.meals as Meal[])
+        if (data.water && typeof data.water === 'object') setWater(data.water as WaterLog)
+        if (typeof data.waterGoal === 'number') setWaterGoal(Math.min(20, Math.max(1, data.waterGoal)))
+      } else {
+        apiPutMeData({ targets: targets ?? undefined, meals, water, waterGoal }).catch(() => {})
+      }
+    }).catch(() => {})
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authUser])
+
+  // auto-push when logged in
+  useEffect(() => {
+    if (!authUser) return
+    const t = window.setTimeout(() => {
+      apiPutMeData({ targets: targets ?? undefined, meals, water, waterGoal }).catch(() => {})
+    }, 1000)
+    return () => window.clearTimeout(t)
+  }, [authUser, targets, meals, water, waterGoal])
 
   // Uygulama gece açık kalırsa seçili günü yeni güne taşı.
   useEffect(() => {
@@ -241,6 +279,9 @@ export default function App() {
           onExport={exportBackup}
           onImport={importBackup}
           storageInfo={storageInfo}
+          authUser={authUser}
+          onAuthAuthed={(token, user) => { setAuthToken(token); setAuthUser(user) }}
+          onAuthLogout={() => { setAuthToken(null); setAuthUser(null) }}
         />
       )}
 

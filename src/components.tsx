@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { FOODS, FOOD_CATEGORIES } from './data/foods'
 import type { Food, FoodCategory } from './data/foods'
-import { apiUrl } from './api'
+import { apiUrl, apiLogin, apiRegister, setAuthToken, type AuthUser } from './api'
 import { compressImage } from './image'
 import { clampGrams, defaultGrams, scaleFoodMacros, searchFoods } from './lib/foodSearch'
 import { activityLabels, calculateTargets, clampTargets, energySplit, macroPercent, newId, toNumber, WATER_GLASS_ML } from './lib/nutrition'
@@ -94,6 +94,59 @@ function GoalCalculator({ targets, onApply }: { targets: Targets; onApply: (targ
       )}
       <p className="calc-hint">Mevcut hedefin: {targets.calories} kcal · {targets.protein} g protein</p>
     </details>
+  )
+}
+
+export function AuthCard({ user, onAuthed, onLogout }: { user: AuthUser | null; onAuthed: (token: string, user: AuthUser) => void; onLogout: () => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (user) {
+    return (
+      <section className="panel">
+        <p className="eyebrow">Hesap</p>
+        <h2>Giriş yapıldı</h2>
+        <p className="muted" style={{ marginTop: 6 }}>{user.email}</p>
+        <div className="button-row" style={{ marginTop: 12 }}>
+          <button className="secondary-button" type="button" onClick={() => { setAuthToken(null); onLogout() }}>Çıkış yap</button>
+        </div>
+      </section>
+    )
+  }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setError('')
+    setBusy(true)
+    try {
+      const fn = mode === 'login' ? apiLogin : apiRegister
+      const res = await fn(email.trim(), password)
+      setAuthToken(res.token)
+      onAuthed(res.token, res.user)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bir hata oluştu.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="panel">
+      <p className="eyebrow">Hesap</p>
+      <h2>{mode === 'login' ? 'Giriş yap' : 'Kayıt ol'}</h2>
+      <form className="form-grid" onSubmit={submit}>
+        <label className="field">E-posta<input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoComplete="email" /></label>
+        <label className="field">Şifre<input value={password} onChange={(e) => setPassword(e.target.value)} type="password" required minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
+        {error && <p className="error-text">{error}</p>}
+        <div className="button-row">
+          <button className="primary-button" type="submit" disabled={busy}>{busy ? 'Bekleyin…' : mode === 'login' ? 'Giriş yap' : 'Kayıt ol'}</button>
+          <button className="secondary-button" type="button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError('') }}>{mode === 'login' ? 'Hesap oluştur' : 'Zaten hesabım var'}</button>
+        </div>
+        <div style={{ marginTop: 8 }}>
+          <a className="secondary-button" href={apiUrl('/api/auth/google')} style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>Google ile giriş</a>
+        </div>
+      </form>
+    </section>
   )
 }
 
@@ -292,7 +345,7 @@ export function SuggestionBoard({ suggestions, remaining }: { suggestions: Sugge
   )
 }
 
-export function SettingsView({ targets, waterGoal, mealCount, onSave, onSaveWaterGoal, onClear, onExport, onImport, storageInfo }: {
+export function SettingsView({ targets, waterGoal, mealCount, onSave, onSaveWaterGoal, onClear, onExport, onImport, storageInfo, authUser, onAuthAuthed, onAuthLogout }: {
   targets: Targets
   waterGoal: number
   mealCount: number
@@ -302,6 +355,9 @@ export function SettingsView({ targets, waterGoal, mealCount, onSave, onSaveWate
   onExport: () => void
   onImport: (file: File) => void
   storageInfo: { usedMb: number; quotaMb: number } | null
+  authUser: AuthUser | null
+  onAuthAuthed: (token: string, user: AuthUser) => void
+  onAuthLogout: () => void
 }) {
   const [draft, setDraft] = useState(targets)
   const [goalDraft, setGoalDraft] = useState(waterGoal)
@@ -321,6 +377,7 @@ export function SettingsView({ targets, waterGoal, mealCount, onSave, onSaveWate
   }
   return (
     <section className="settings-view">
+      <AuthCard user={authUser} onAuthed={onAuthAuthed} onLogout={onAuthLogout} />
       <span className="eyebrow">GÖRÜNÜM</span>
       <h2>Tema</h2>
       <div className="theme-toggle">

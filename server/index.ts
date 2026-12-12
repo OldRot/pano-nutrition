@@ -3,6 +3,8 @@ import express from 'express'
 import cors from 'cors'
 import { z } from 'zod'
 import { estimateGrams, matchLocalFood, parseLocalFoods, LOCAL_CATALOG, type FoodCandidate, type Macro } from './catalog.js'
+import { registerUser, loginUser, verifyToken, findOrCreateGoogleUser } from './auth.js'
+import { db } from './db.js'
 
 const app = express()
 const port = Number(process.env.PORT || 8787)
@@ -161,6 +163,134 @@ function suggestMeal(remaining: Macro, recentMeals: string[]) {
   return { suggestions: scored.slice(0, 3).map(({ option }) => option), disclaimer: 'Öneri, kalan makrolara ve son yemek çeşitliliğine göre hazırlandı; tıbbi tavsiye değildir.' }
 }
 
+
+
+function getAuthUser(req: express.Request) {
+  const auth = req.headers.authorization;
+  const token = auth && auth.startsWith('Bearer ') ? auth.slice(7) : null;
+  if (!token) return null;
+  return verifyToken(token);
+}
+
+app.post('/api/auth/register', (req, res) => {
+  try {
+    const { email, password } = req.body as { email?: string; password?: string };
+    if (!email || !password) return res.status(400).json({ error: 'E-posta ve şifre gerekli.' });
+    const emailNorm = String(email).toLowerCase().trim();
+    registerUser(emailNorm, String(password));
+    const logged = loginUser(emailNorm, String(password));
+    res.json(logged);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Kayıt başarısız.' });
+  }
+});
+app.post('/api/auth/login', (req, res) => {
+  try {
+    const { email, password } = req.body as { email?: string; password?: string };
+    if (!email || !password) return res.status(400).json({ error: 'E-posta ve şifre gerekli.' });
+    const result = loginUser(String(email).toLowerCase().trim(), String(password));
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Giriş başarısız.' });
+  }
+});
+app.get('/api/auth/me', (req, res) => {
+  const auth = req.headers.authorization;
+  const token = auth && auth.startsWith('Bearer ') ? auth.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Giriş gerekli.' });
+  const payload = verifyToken(token);
+  if (!payload) return res.status(401).json({ error: 'Geçersiz oturum.' });
+  res.json({ user: { id: payload.sub, email: payload.email } });
+});
+
+app.get('/api/auth/google', (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const redirectUri = process.env.GOOGLE_REDIRECT_URI || (req.protocol + '://' + req.get('host') + '/api/auth/google/callback');
+  if (!clientId) return res.status(500).send('Google OAuth ayarlanmamis: GOOGLE_CLIENT_ID eksik.');
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    response_type: 'code',
+    scope: 'openid email profile',
+    access_type: 'online',
+    prompt: 'select_account',
+  });
+  res.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + params.toString());
+});
+app.get('/api/auth/google/callback', async (req, res) => {
+  try {
+    const code = req.query.code;
+    if (!code || typeof code !== 'string') return res.status(400).send('Kod eksik.');
+    const clientId = process.env.GOOGLE_CLIENT_ID || '';
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET || '';
+    const redirectUri = process.env.GOOGLE_REDIRECT_URI || (req.protocol + '://' + req.get('host') + '/api/auth/google/callback');
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: 'authorization_code' }),
+    });
+    if (!tokenRes.ok) {
+      const t = await tokenRes.text();
+      return res.status(400).send('Google token hatasi: ' + t.slice(0, 200));
+    }
+    const tokens = await tokenRes.json() as { access_token?: string };
+    if (!tokens.access_token) return res.status(400).send('Access token alinamadi.');
+    const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + tokens.access_token } });
+    if (!infoRes.ok) return res.status(400).send('Kullanici bilgisi alinamadi.');
+    const info = await infoRes.json() as { sub?: string; email?: string };
+    if (!info.email || !info.sub) return res.status(400).send('Email/sub eksik.');
+    const result = findOrCreateGoogleUser(info.email, info.sub);
+    const base = process.env.APP_BASE_URL || (req.protocol + '://' + req.get('host'));
+    res.redirect(base.replace(/\/+$/, '') + '/?auth_token=' + encodeURIComponent(result.token));
+  } catch (e) {
+    console.error(e);
+    res.status(500).send('Google giris hatasi.');
+  }
+});
+app.get('/api/me/data', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) return res.status(401).json({ error: 'Giriş gerekli.' });
+  const row = db.prepare('SELECT targets, meals, water, water_goal, updated_at FROM user_data WHERE user_id = ?').get(user.sub) as { targets: string|null; meals: string|null; water: string|null; water_goal: number|null; updated_at: string } | undefined;
+  if (!row) return res.json({ targets: null, meals: null, water: null, waterGoal: null, updatedAt: null });
+  try {
+    res.json({
+      targets: row.targets ? JSON.parse(row.targets) : null,
+      meals: row.meals ? JSON.parse(row.meals) : null,
+      water: row.water ? JSON.parse(row.water) : null,
+      waterGoal: row.water_goal,
+      updatedAt: row.updated_at,
+    });
+  } catch {
+    res.status(500).json({ error: 'Veri okunamadı.' });
+  }
+});
+app.put('/api/me/data', (req, res) => {
+  const user = getAuthUser(req);
+  if (!user) return res.status(401).json({ error: 'Giriş gerekli.' });
+  const body = req.body as { targets?: unknown; meals?: unknown; water?: unknown; waterGoal?: number | null };
+  const now = new Date().toISOString();
+  const existing = db.prepare('SELECT user_id FROM user_data WHERE user_id = ?').get(user.sub);
+  if (!existing) {
+    db.prepare('INSERT INTO user_data (user_id, targets, meals, water, water_goal, updated_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+      user.sub,
+      body.targets != null ? JSON.stringify(body.targets) : null,
+      body.meals != null ? JSON.stringify(body.meals) : null,
+      body.water != null ? JSON.stringify(body.water) : null,
+      typeof body.waterGoal === 'number' ? body.waterGoal : null,
+      now
+    );
+  } else {
+    db.prepare('UPDATE user_data SET targets = COALESCE(?, targets), meals = COALESCE(?, meals), water = COALESCE(?, water), water_goal = COALESCE(?, water_goal), updated_at = ? WHERE user_id = ?').run(
+      body.targets != null ? JSON.stringify(body.targets) : null,
+      body.meals != null ? JSON.stringify(body.meals) : null,
+      body.water != null ? JSON.stringify(body.water) : null,
+      typeof body.waterGoal === 'number' ? body.waterGoal : null,
+      now,
+      user.sub
+    );
+  }
+  res.json({ ok: true, updatedAt: now });
+});
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 const distPath = new URL('../dist', import.meta.url).pathname.replace(/^\/(.:)/, '$1')
