@@ -7,8 +7,10 @@ export async function compressImage(file: File, maxSize = 1280, quality = 0.72):
   try {
     const image = await loadImage(original)
     const longest = Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height)
+    // HEIC/HEIF (iPhone fotoğrafları) sunucu/AI tarafında her zaman JPEG'e çevrilmeli.
+    const isHeic = /^data:image\/(heic|heif)/i.test(original)
     // Küçük dosyalar zaten yeterince hafif; yeniden kodlamaya gerek yok.
-    if (longest <= maxSize && file.size <= 350_000) return original
+    if (!isHeic && longest <= maxSize && file.size <= 350_000) return original
     const scale = Math.min(1, maxSize / longest)
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale))
@@ -17,8 +19,8 @@ export async function compressImage(file: File, maxSize = 1280, quality = 0.72):
     if (!context) return original
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
     const compressed = canvas.toDataURL('image/jpeg', quality)
-    // Sıkıştırma dosyayı büyüttüyse orijinali kullan.
-    return compressed.length < original.length ? compressed : original
+    // Sıkıştırma dosyayı büyüttüyse orijinali kullan (HEIC hariç: format dönüşümü zorunlu).
+    return isHeic || compressed.length < original.length ? compressed : original
   } catch {
     return original
   }

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { FOODS, FOOD_CATEGORIES } from './data/foods'
 import type { Food, FoodCategory } from './data/foods'
-import { apiUrl, apiLogin, apiRegister, setAuthToken, type AuthUser } from './api'
+import { apiUrl, apiLogin, apiRegister, setAuthToken, authHeaders, type AuthUser } from './api'
 import { compressImage } from './image'
 import { clampGrams, defaultGrams, scaleFoodMacros, searchFoods } from './lib/foodSearch'
 import { activityLabels, calculateTargets, clampTargets, energySplit, macroPercent, newId, toNumber, WATER_GLASS_ML } from './lib/nutrition'
@@ -638,7 +638,7 @@ export function MealComposer({ date, recent, onClose, onSave, onQuickAdd }: Comp
     try {
       const response = await fetch(apiUrl('/api/analyze'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ description, imageDataUrl: image }),
       })
       if (!response.ok) throw new Error('Analiz edilemedi')

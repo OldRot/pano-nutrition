@@ -1,12 +1,14 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { estimateGrams, matchLocalFood, parseLocalFoods, LOCAL_CATALOG, type FoodCandidate, type Macro } from './catalog.js'
 import { registerUser, loginUser, verifyToken, findOrCreateGoogleUser } from './auth.js'
 import { db } from './db.js'
 
 const app = express()
+app.set('trust proxy', 1) // Render terminates TLS at a proxy: correct protocol + client IP
 const port = Number(process.env.PORT || 8787)
 
 // Security headers (also protects the built SPA served below)
@@ -63,8 +65,13 @@ const analysisSchema = z.object({
   mealName: z.string(),
   items: z.array(z.object({
     name: z.string(),
+    nameEn: z.string().optional(),
     grams: z.number().nonnegative(),
     confidence: z.enum(['high', 'medium', 'low']),
+    calories: z.number().nonnegative().optional(),
+    protein: z.number().nonnegative().optional(),
+    carbs: z.number().nonnegative().optional(),
+    fat: z.number().nonnegative().optional(),
   })),
   confidence: z.enum(['exact', 'estimated']),
   notes: z.string().optional(),
@@ -114,17 +121,39 @@ function localAnalysis(description: string) {
   return { mealName: first.slice(0, 80), items: [{ name: first.slice(0, 80), grams: estimateGrams(description), confidence: 'low' as const }], confidence: 'estimated' as const, notes: 'Yerel katalogda eşleşme bulunamadı; genel tahmin kullanıldı.' }
 }
 
+function extractJsonText(data: any): string {
+  const direct = data?.output_text
+  if (typeof direct === 'string' && direct.trim()) return direct
+  const fromOutput = data?.output?.flatMap((x: any) => x.content || []).find((x: any) => x.type === 'output_text')?.text
+  if (typeof fromOutput === 'string' && fromOutput.trim()) return fromOutput
+  const fromChoice = data?.choices?.[0]?.message?.content
+  if (typeof fromChoice === 'string' && fromChoice.trim()) return fromChoice
+  throw new Error('AI yanıtı metni bulunamadı')
+}
+
+function parseAiJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    const start = text.indexOf('{')
+    const end = text.lastIndexOf('}')
+    if (start === -1 || end <= start) throw new Error('AI yanıtı JSON değil')
+    return JSON.parse(text.slice(start, end + 1))
+  }
+}
+
 async function analyzeWithAI(input: z.infer<typeof requestSchema>): Promise<z.infer<typeof analysisSchema>> {
   const apiKey = process.env.OPENAI_API_KEY!
-  const content: any[] = [{ type: 'input_text', text: `Yemeği analiz et. Türkçe. Kullanıcı notu: ${input.description || 'Not yok.'} Yemek bileşenlerini, gramajlarını ve güven seviyesini belirle. Mümkünse standart porsiyonlara göre makro tahmini yap. Sadece JSON üret: {"mealName":"","items":[{"name":"","grams":0,"confidence":"high|medium|low"}],"confidence":"exact|estimated","notes":""}` }]
+  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com').replace(/\/+$/, '')
+  const content: any[] = [{ type: 'input_text', text: `Yemeği analiz et ve bileşenlerini tanımla. Kullanıcı notu: ${input.description || 'Not yok.'} Fotoğraftaki yemeği/tabağı dikkatle incele: her bileşenin Türkçesini (name), USDA'da aranabilir İngilizce genel adını (nameEn; ör. "grilled chicken breast"), gramajını ve o gramaj için toplam makrolarını (kalori kcal, protein g, karbonhidrat g, yağ g) ver. Makroları porsiyonun tamamı için hesapla, 100g için değil. Emin olmadığında muhafazakâr tahmin yap ve confidence alanını low işaretle. Sadece istenen JSON şemasına uygun çıktıyı üret.` }]
   if (input.imageDataUrl) content.push({ type: 'input_image', image_url: input.imageDataUrl, detail: 'auto' })
-  const schema = { type: 'object', additionalProperties: false, properties: { mealName: { type: 'string' }, items: { type: 'array', items: { type: 'object', additionalProperties: false, properties: { name: { type: 'string' }, grams: { type: 'number' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] } }, required: ['name', 'grams', 'confidence'] } }, confidence: { type: 'string', enum: ['exact', 'estimated'] }, notes: { type: 'string' } }, required: ['mealName', 'items', 'confidence', 'notes'] }
+  const itemSchema = { type: 'object', additionalProperties: false, properties: { name: { type: 'string' }, nameEn: { type: 'string' }, grams: { type: 'number' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }, calories: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' } }, required: ['name', 'nameEn', 'grams', 'confidence', 'calories', 'protein', 'carbs', 'fat'] }
+  const schema = { type: 'object', additionalProperties: false, properties: { mealName: { type: 'string' }, items: { type: 'array', items: itemSchema }, confidence: { type: 'string', enum: ['exact', 'estimated'] }, notes: { type: 'string' } }, required: ['mealName', 'items', 'confidence', 'notes'] }
   const body = { model: process.env.OPENAI_MODEL || 'gpt-4.1-mini', input: [{ role: 'user', content }], text: { format: { type: 'json_schema', name: 'meal_analysis', strict: true, schema } } }
-  const response = await fetch('https://api.openai.com/v1/responses', { method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const response = await fetch(`${baseUrl}/v1/responses`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   if (!response.ok) throw new Error(`AI ${response.status}: ${await response.text()}`)
   const data = await response.json() as any
-  const text = data.output_text || data.output?.flatMap((x: any) => x.content || []).find((x: any) => x.type === 'output_text')?.text
-  return analysisSchema.parse(JSON.parse(text))
+  return analysisSchema.parse(parseAiJson(extractJsonText(data)))
 }
 
 
@@ -138,11 +167,26 @@ async function enrichNutrition(analysis: z.infer<typeof analysisSchema>) {
       items.push({ ...local, name: item.name, macros: { calories: Math.round(local.per100g.calories * factor), protein: round1(local.per100g.protein * factor), carbs: round1(local.per100g.carbs * factor), fat: round1(local.per100g.fat * factor) }, confidence: analysis.confidence === 'exact' && item.confidence === 'high' ? 'exact' : 'estimated', portions: local.portions })
       sources.push(local.source)
     } else {
-      const usda = await lookupUsda(item.name)
+      const usdaQuery = item.nameEn && item.nameEn !== item.name ? item.nameEn : item.name
+      let usda = await lookupUsda(usdaQuery)
+      if (!usda && item.nameEn && item.name !== item.nameEn) usda = await lookupUsda(item.name)
       if (usda) {
         const factor = item.grams / 100
         items.push({ ...usda, name: item.name, macros: { calories: Math.round(usda.per100g.calories * factor), protein: round1(usda.per100g.protein * factor), carbs: round1(usda.per100g.carbs * factor), fat: round1(usda.per100g.fat * factor) }, confidence: 'estimated', portions: [{ label: '100 g', grams: 100 }] })
         sources.push(usda.source)
+      } else if (item.grams > 0 && typeof item.calories === 'number' && item.calories > 0) {
+        // Gerçek veritabanı eşleşmesi yoksa, AI'nın görselden hesapladığı makroları kullan
+        // (genel tahminin yerine). Kaynak olarak AI belirtilir.
+        const per100 = (v?: number) => round1(((v ?? 0) * 100) / item.grams)
+        items.push({
+          id: `ai-${Date.now()}-${items.length}`,
+          name: item.name, aliases: [], portion: `${item.grams} g`,
+          per100g: { calories: Math.round(per100(item.calories)), protein: per100(item.protein), carbs: per100(item.carbs), fat: per100(item.fat) },
+          macros: { calories: Math.round(item.calories), protein: round1(item.protein ?? 0), carbs: round1(item.carbs ?? 0), fat: round1(item.fat ?? 0) },
+          confidence: 'estimated',
+          source: { name: 'AI görsel tahmini', url: '' },
+          portions: [{ label: `${item.grams} g`, grams: item.grams }],
+        })
       } else {
         const fallback = { calories: 250, protein: 10, carbs: 25, fat: 10 }
         const factor = item.grams / 100
@@ -173,12 +217,18 @@ async function lookupUsda(query: string): Promise<FoodCandidate | undefined> {
     const food = data.foods?.[0]
     if (!food) return undefined
     const nutrient = (name: string) => food.foodNutrients?.find((n: any) => n.nutrientName === name)?.value || 0
+    // USDA "Energy" may be reported in kJ or kcal depending on the food — prefer kcal, convert kJ.
+    const energyEntry = food.foodNutrients?.find((n: any) => n.nutrientName === 'Energy' && String(n.unitName || '').toLowerCase() === 'kcal')
+      || food.foodNutrients?.find((n: any) => n.nutrientName === 'Energy')
+    const energyKcal = energyEntry
+      ? (String(energyEntry.unitName || '').toLowerCase() === 'kj' ? Math.round((energyEntry.value || 0) / 4.184) : (energyEntry.value || 0))
+      : 0
     return {
       id: String(food.fdcId),
       name: food.description || query,
       aliases: [],
       portion: '100 g',
-      per100g: { calories: nutrient('Energy') || 0, protein: nutrient('Protein') || 0, carbs: nutrient('Carbohydrate, by difference') || 0, fat: nutrient('Total lipid (fat)') || 0 },
+      per100g: { calories: energyKcal, protein: nutrient('Protein') || 0, carbs: nutrient('Carbohydrate, by difference') || 0, fat: nutrient('Total lipid (fat)') || 0 },
       macros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       confidence: 'estimated',
       source: { name: 'USDA FoodData Central', url: 'https://fdc.nal.usda.gov/' },
@@ -247,10 +297,16 @@ app.get('/api/auth/me', (req, res) => {
   res.json({ user: { id: payload.sub, email: payload.email } });
 });
 
+function googleRedirectUri(req: express.Request): string {
+  return process.env.GOOGLE_REDIRECT_URI || (req.protocol + '://' + req.get('host') + '/api/auth/google/callback');
+}
+
 app.get('/api/auth/google', (req, res) => {
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI || (req.protocol + '://' + req.get('host') + '/api/auth/google/callback');
+  const redirectUri = googleRedirectUri(req);
   if (!clientId) return res.status(500).send('Google OAuth ayarlanmamis: GOOGLE_CLIENT_ID eksik.');
+  const state = randomBytes(16).toString('hex');
+  res.cookie('pano_oauth_state', state, { httpOnly: true, sameSite: 'lax', secure: req.protocol === 'https', maxAge: 10 * 60 * 1000, path: '/' });
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -258,6 +314,7 @@ app.get('/api/auth/google', (req, res) => {
     scope: 'openid email profile',
     access_type: 'online',
     prompt: 'select_account',
+    state,
   });
   res.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + params.toString());
 });
@@ -265,9 +322,15 @@ app.get('/api/auth/google/callback', async (req, res) => {
   try {
     const code = req.query.code;
     if (!code || typeof code !== 'string') return res.status(400).send('Kod eksik.');
+    const cookieState = (req.headers.cookie || '').split(';').map(part => part.trim()).find(part => part.startsWith('pano_oauth_state='))?.slice('pano_oauth_state='.length);
+    const queryState = typeof req.query.state === 'string' ? req.query.state : '';
+    res.clearCookie('pano_oauth_state', { path: '/' });
+    if (!cookieState || !queryState || cookieState !== decodeURIComponent(queryState)) {
+      return res.status(400).send('Oturum dogrulamasi basarisiz. Tekrar deneyin.');
+    }
     const clientId = process.env.GOOGLE_CLIENT_ID || '';
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET || '';
-    const redirectUri = process.env.GOOGLE_REDIRECT_URI || (req.protocol + '://' + req.get('host') + '/api/auth/google/callback');
+    const redirectUri = googleRedirectUri(req);
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -281,8 +344,9 @@ app.get('/api/auth/google/callback', async (req, res) => {
     if (!tokens.access_token) return res.status(400).send('Access token alinamadi.');
     const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: 'Bearer ' + tokens.access_token } });
     if (!infoRes.ok) return res.status(400).send('Kullanici bilgisi alinamadi.');
-    const info = await infoRes.json() as { sub?: string; email?: string };
+    const info = await infoRes.json() as { sub?: string; email?: string; email_verified?: boolean | string };
     if (!info.email || !info.sub) return res.status(400).send('Email/sub eksik.');
+    if (info.email_verified === false || info.email_verified === 'false') return res.status(400).send('E-posta doğrulanmamış.');
     const result = findOrCreateGoogleUser(info.email, info.sub);
     const base = process.env.APP_BASE_URL || (req.protocol + '://' + req.get('host'));
     res.redirect(base.replace(/\/+$/, '') + '/?auth_token=' + encodeURIComponent(result.token));
