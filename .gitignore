@@ -2,3 +2,7 @@ node_modules
 dist
 .env
 *.log
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+data/

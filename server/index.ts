@@ -8,8 +8,51 @@ import { db } from './db.js'
 
 const app = express()
 const port = Number(process.env.PORT || 8787)
-app.use(cors())
+
+// Security headers (also protects the built SPA served below)
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+  res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+  next()
+})
+
+// CORS: same-origin by default; cross-origin only for allow-listed origins (CORS_ORIGINS) and local dev.
+const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true)
+    if (allowedOrigins.includes(origin)) return callback(null, true)
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return callback(null, true)
+    return callback(null, false)
+  },
+}))
 app.use(express.json({ limit: '12mb' }))
+
+// Simple in-memory per-IP rate limiter (single-instance deployment)
+const rateBuckets = new Map<string, { count: number; resetAt: number }>()
+function rateLimit(prefix: string, limit: number, windowMs: number) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const now = Date.now()
+    if (rateBuckets.size > 10000) {
+      for (const [key, bucket] of rateBuckets) if (now > bucket.resetAt) rateBuckets.delete(key)
+    }
+    const key = `${prefix}:${req.ip || 'unknown'}`
+    let bucket = rateBuckets.get(key)
+    if (!bucket || now > bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + windowMs }
+      rateBuckets.set(key, bucket)
+    }
+    bucket.count += 1
+    if (bucket.count > limit) {
+      res.setHeader('Retry-After', String(Math.ceil((bucket.resetAt - now) / 1000)))
+      return res.status(429).json({ error: 'Çok fazla istek. Biraz bekleyip tekrar deneyin.' })
+    }
+    next()
+  }
+}
 
 const requestSchema = z.object({
   description: z.string().max(2000).default(''),
@@ -30,12 +73,13 @@ const analysisSchema = z.object({
 app.get('/api/health', (_req, res) => res.json({ ok: true, ai: Boolean(process.env.OPENAI_API_KEY) }))
 app.get('/api/catalog', (_req, res) => res.json(LOCAL_CATALOG))
 
-app.post('/api/analyze', async (req, res) => {
+app.post('/api/analyze', rateLimit('analyze', 30, 60_000), async (req, res) => {
   const parsed = requestSchema.safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'Geçersiz istek', detail: parsed.error.flatten() })
 
   try {
-    const analysis = process.env.OPENAI_API_KEY
+    // AI quota is spent only for signed-in users; guests fall back to local analysis.
+    const analysis = process.env.OPENAI_API_KEY && getAuthUser(req)
       ? await analyzeWithAI(parsed.data)
       : localAnalysis(parsed.data.description)
     const nutrition = await enrichNutrition(analysis)
@@ -48,7 +92,7 @@ app.post('/api/analyze', async (req, res) => {
 })
 
 
-app.post('/api/suggest', async (req, res) => {
+app.post('/api/suggest', rateLimit('suggest', 60, 60_000), async (req, res) => {
   const schema = z.object({ remaining: z.object({ calories: z.number(), protein: z.number(), carbs: z.number(), fat: z.number() }), recentMeals: z.array(z.string()).max(12) })
   const parsed = schema.safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'Geçersiz istek' })
@@ -172,7 +216,7 @@ function getAuthUser(req: express.Request) {
   return verifyToken(token);
 }
 
-app.post('/api/auth/register', (req, res) => {
+app.post('/api/auth/register', rateLimit('auth', 10, 60_000), (req, res) => {
   try {
     const { email, password } = req.body as { email?: string; password?: string };
     if (!email || !password) return res.status(400).json({ error: 'E-posta ve şifre gerekli.' });
@@ -184,7 +228,7 @@ app.post('/api/auth/register', (req, res) => {
     res.status(400).json({ error: err instanceof Error ? err.message : 'Kayıt başarısız.' });
   }
 });
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', rateLimit('auth', 10, 60_000), (req, res) => {
   try {
     const { email, password } = req.body as { email?: string; password?: string };
     if (!email || !password) return res.status(400).json({ error: 'E-posta ve şifre gerekli.' });
@@ -268,6 +312,11 @@ app.put('/api/me/data', (req, res) => {
   const user = getAuthUser(req);
   if (!user) return res.status(401).json({ error: 'Giriş gerekli.' });
   const body = req.body as { targets?: unknown; meals?: unknown; water?: unknown; waterGoal?: number | null };
+  for (const field of [body.targets, body.meals, body.water]) {
+    if (field != null && JSON.stringify(field).length > 5_000_000) {
+      return res.status(400).json({ error: 'Veri çok büyük.' });
+    }
+  }
   const now = new Date().toISOString();
   const existing = db.prepare('SELECT user_id FROM user_data WHERE user_id = ?').get(user.sub);
   if (!existing) {

@@ -3,12 +3,15 @@ import jwt from 'jsonwebtoken'
 import { randomUUID } from 'node:crypto'
 import { db } from './db.js'
 
+if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is required in production.')
+}
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me'
 
 export function registerUser(email: string, password: string) {
   const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email) as { id: string } | undefined
   if (existing) throw new Error('Bu e-posta zaten kayıtlı.')
-  if (password.length < 6) throw new Error('Şifre en az 6 karakter olmalı.')
+  if (password.length < 8) throw new Error('Şifre en az 8 karakter olmalı.')
   const id = randomUUID()
   const password_hash = bcrypt.hashSync(password, 10)
   const created_at = new Date().toISOString()

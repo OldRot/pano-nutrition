@@ -11,7 +11,7 @@
       <path d="M-65 0h130M0 -65v130"/>
       <circle cx="0" cy="0" r="86" stroke-width="7"/>
     </g>
-    <text x="0" y="180" text-anchor="middle" font-family="'Fraunces', Georgia, serif" font-size="60" font-weight="700" fill="#173c35" letter-spacing="-2">PANO</text>
-    <text x="0" y="235" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-size="24" font-weight="500" fill="#6f7e77" letter-spacing="4">Günün dengesi</text>
+    <text x="0" y="180" text-anchor="middle" font-family="'Inter', system-ui, sans-serif" font-size="60" font-weight="700" fill="#173c35" letter-spacing="-2">PANO</text>
+    <text x="0" y="235" text-anchor="middle" font-family="'Inter', Arial, sans-serif" font-size="24" font-weight="500" fill="#6f7e77" letter-spacing="4">Günün dengesi</text>
   </g>
 </svg>
