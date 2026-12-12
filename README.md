@@ -85,4 +85,8 @@ npm test           # testler (Vitest)
 npm run typecheck  # TypeScript kontrolü
 ```
 
+## GitHub Pages (statik yayın)
+
+Bu repo’da `.github/workflows/deploy.yml` var. GitHub’da repo açtıktan sonra push edin ve **Settings → Pages → Source: GitHub Actions** seçin. Not: Pages yalnızca ön yüzü sunar; `/api` (AI analizi) çalışmaz, **Manuel giriş** ve **Besin Kütüphanesi** kullanılabilir.
+
 > Uygulama genel beslenme takibi amaçlıdır; tıbbi tavsiye yerine geçmez.
