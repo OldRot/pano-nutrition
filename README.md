@@ -43,12 +43,20 @@ Yerel analiz, "150 g tavuk ve 1 dilim ekmek" gibi çoklu yemek cümlelerini par�
 
 **Hızlı yol (Render/Railway benzeri):**
 1. Bu repo’yu backend olarak deploy edin (Node). Başlangıç komutu: `npm install && npm run build && npm start` (veya ayrı build adımı). `PORT` ortam değişkeni kullanılır.
-2. Ortam değişkenlerini ekleyin: `OPENAI_API_KEY` (opsiyonel), `OPENAI_MODEL` (örn. `gpt-4.1-mini`), `USDA_API_KEY` (opsiyonel).
-3. Deploy sonrası verdiği URL’i (örn. `https://pano-api.onrender.com`) ön yüz build’inde kullanın:
+2. Ortam değişkenlerini ekleyin: `OPENAI_API_KEY` (opsiyonel), `OPENAI_MODEL` (örn. `gpt-4.1-mini`), `USDA_API_KEY` (opsiyonel), `JWT_SECRET` (üretimde zorunlu, rastgele uzun değer).
+3. Deploy sonrası verdiği URL’i ön yüz build’inde kullanın:
    ```bash
    VITE_API_BASE_URL=https://pano-api.onrender.com npm run build
    ```
-4. CORS: sunucu `cors()` kullandığı için farklı origin’den istekler kabul edilir. Gerekirse `server/index.ts`’te origin kısıtı ekleyin.
+4. CORS: sunucu `cors()` kullandığı için farklı origin’den istekler kabul edilir.
+
+### Google ile giriş (opsiyonel)
+
+Google Cloud Console’da OAuth 2.0 istemcisi oluşturun; yetkili yönlendirme URI’lerine ekleyin:
+- Yerel: `http://localhost:8787/api/auth/google/callback`
+- Canlı: `https://SENIN-ALANIN/api/auth/google/callback`
+
+Sunucu ortam değişkenleri: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; opsiyonel `GOOGLE_REDIRECT_URI`, `APP_BASE_URL`.
 
 ### Tek sunucu olarak Render'da yayınlama (önerilen)
 
