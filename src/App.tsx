@@ -98,8 +98,14 @@ export default function App() {
   // iOS home-screen shortcuts: /?add=meal and /?tab=history
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('tab') === 'history') setTab('history')
-    if (params.get('add') === 'meal') setComposerOpen(true)
+    const wantsHistory = params.get('tab') === 'history'
+    const wantsMeal = params.get('add') === 'meal'
+    if (wantsHistory || wantsMeal) {
+      queueMicrotask(() => {
+        if (wantsHistory) setTab('history')
+        if (wantsMeal) setComposerOpen(true)
+      })
+    }
     if (params.toString()) window.history.replaceState({}, '', window.location.pathname)
   }, [])
 
