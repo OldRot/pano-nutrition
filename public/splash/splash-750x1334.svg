@@ -1,0 +1,17 @@
+<svg width="750" height="1334" viewBox="0 0 750 1334" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f3efe5;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#e8e2d6;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="750" height="1334" fill="url(#bg)"/>
+  <g transform="translate(375, 667)">
+    <g fill="none" stroke="#e2643c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-35 0h70M0 -35v70"/>
+      <circle cx="0" cy="0" r="46" stroke-width="3.5"/>
+    </g>
+    <text x="0" y="95" text-anchor="middle" font-family="'Fraunces', Georgia, serif" font-size="34" font-weight="700" fill="#173c35" letter-spacing="-1">PANO</text>
+    <text x="0" y="122" text-anchor="middle" font-family="'DM Sans', Arial, sans-serif" font-size="13" font-weight="500" fill="#6f7e77" letter-spacing="2">Günün dengesi</text>
+  </g>
+</svg>

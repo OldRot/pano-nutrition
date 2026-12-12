@@ -1,0 +1,43 @@
+{
+  "name": "Pano · Günün dengesi",
+  "short_name": "Pano",
+  "description": "Fotoğraf veya metinden günlük beslenme takibi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3efe5",
+  "theme_color": "#f3efe5",
+  "lang": "tr",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "icons": [
+    { "src": "/icons/icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "/icons/icon-180.svg", "sizes": "180x180", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-167.svg", "sizes": "167x167", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-152.svg", "sizes": "152x152", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-120.svg", "sizes": "120x120", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-76.svg", "sizes": "76x76", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-60.svg", "sizes": "60x60", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-58.svg", "sizes": "58x58", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-40.svg", "sizes": "40x40", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-29.svg", "sizes": "29x29", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [],
+  "categories": ["health", "fitness", "food"],
+  "shortcuts": [
+    {
+      "name": "Yemek Ekle",
+      "short_name": "Ekle",
+      "description": "Yeni bir yemek kaydı ekle",
+      "url": "/?add=meal",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "Geçmiş",
+      "short_name": "Geçmiş",
+      "description": "Geçmiş yemek kayıtlarını gör",
+      "url": "/?tab=history",
+      "icons": [{ "src": "/icons/icon-192.svg", "sizes": "192x192" }]
+    }
+  ]
+}
