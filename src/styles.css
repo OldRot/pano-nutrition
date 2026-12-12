@@ -375,3 +375,33 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 body { line-height: 1.55; }
 .eyebrow { font-family: 'JetBrains Mono', monospace; }
 :focus-visible { outline: 3px solid rgba(226,100,60,.45); outline-offset: 2px; }
+
+/* --- Gentle motion polish (tasteful, low-key animations) --- */
+.meal-card { transition: transform .25s ease, box-shadow .25s ease, background .25s ease; animation: cardIn .45s ease both; }
+.meal-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(23,60,53,.10); }
+.meal-card:nth-child(2) { animation-delay: .06s; }
+.meal-card:nth-child(3) { animation-delay: .12s; }
+.meal-card:nth-child(4) { animation-delay: .18s; }
+.meal-card:nth-child(5) { animation-delay: .24s; }
+@keyframes cardIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.macro-board { position: relative; overflow: hidden; }
+.macro-board::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.09) 48%, transparent 62%); transform: translateX(-120%); animation: macroSheen 7s ease-in-out infinite; }
+@keyframes macroSheen { 0%, 72% { transform: translateX(-120%); } 92%, 100% { transform: translateX(120%); } }
+.macro-board > * { position: relative; z-index: 1; }
+
+.primary-button, .add-fab, .icon-button { transition: transform .18s ease, background .18s ease, box-shadow .18s ease; }
+.primary-button:active, .add-fab:active { transform: scale(.97); }
+.add-fab:hover { transform: translateX(-50%) translateY(-3px); }
+.add-fab:active { transform: translateX(-50%) scale(.97); }
+
+.bottom-nav button { transition: color .2s ease, transform .2s ease; }
+.bottom-nav button:active { transform: scale(.94); }
+.bottom-nav button.active { transform: translateY(-1px); }
+
+.week-day { transition: transform .2s ease, background .2s ease, border-color .2s ease; }
+.week-day:hover { transform: translateY(-2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
