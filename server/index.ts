@@ -86,9 +86,17 @@ function aiConfig() {
   const model = process.env.AI_MODEL || (opencodeKey ? 'muse-ember-1.1-free' : process.env.OPENAI_MODEL || 'gpt-4.1-mini')
   return { apiKey, baseUrl, model }
 }
-function aiEnabled() { return Boolean(aiConfig().apiKey) }
+function aiEnabled() { return Boolean(aiConfig().apiKey) || keylessEnabled() }
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, ai: aiEnabled(), model: aiEnabled() ? aiConfig().model : null }))
+// Anahtarsız katman: Pollinations Classic (anonim, metin). AI_KEYLESS_ENABLED=0 ile kapatılır.
+const POLLINATIONS_URL = process.env.AI_KEYLESS_URL || 'https://text.pollinations.ai/openai'
+const POLLINATIONS_MODEL = process.env.AI_KEYLESS_MODEL || 'openai-fast'
+function keylessEnabled() {
+  const v = (process.env.AI_KEYLESS_ENABLED || '').toLowerCase()
+  return v !== '0' && v !== 'false'
+}
+
+app.get('/api/health', (_req, res) => res.json({ ok: true, ai: aiEnabled(), model: aiConfig().apiKey ? aiConfig().model : keylessEnabled() ? POLLINATIONS_MODEL : null }))
 app.get('/api/catalog', (_req, res) => res.json(LOCAL_CATALOG))
 
 app.post('/api/analyze', rateLimit('analyze', 30, 60_000), async (req, res) => {
@@ -139,6 +147,10 @@ function extractJsonText(data: any): string {
   if (typeof fromOutput === 'string' && fromOutput.trim()) return fromOutput
   const fromChoice = data?.choices?.[0]?.message?.content
   if (typeof fromChoice === 'string' && fromChoice.trim()) return fromChoice
+  if (Array.isArray(fromChoice)) {
+    const joined = fromChoice.map((part: any) => part?.text || part?.content || '').join('')
+    if (joined.trim()) return joined
+  }
   throw new Error('AI yanıtı metni bulunamadı')
 }
 
@@ -153,15 +165,45 @@ function parseAiJson(text: string): unknown {
   }
 }
 
+async function fetchWithTimeout(url: string, init: RequestInit, ms = 45_000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), ms)
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function analyzeWithAI(input: z.infer<typeof requestSchema>): Promise<z.infer<typeof analysisSchema>> {
-  const { apiKey, baseUrl, model } = aiConfig()
+  const cfg = aiConfig()
+  if (cfg.apiKey) return analyzeWithKeyedProvider(input, { apiKey: cfg.apiKey, baseUrl: cfg.baseUrl, model: cfg.model })
+  return analyzeWithPollinations(input)
+}
+
+// Anahtarsız katman (Pollinations Classic, anonim): yalnızca metin girişi destekler;
+// fotoğraf bu modda görülemez, analiz kullanıcının notuna göre yapılır.
+async function analyzeWithPollinations(input: z.infer<typeof requestSchema>): Promise<z.infer<typeof analysisSchema>> {
+  const prompt = `Yemeği yalnızca şu kullanıcı notuna göre analiz et: ${input.description || 'Not yok.'} Fotoğraf bu modda görülemiyor; notta olmayan bileşen uydurma, belirsizse confidence alanını low işaretle. Her bileşenin Türkçesini (name), USDA'da aranabilir İngilizce genel adını (nameEn; ör. "grilled chicken breast"), gramajını ve o gramaj için toplam makrolarını (calories kcal, protein g, carbs g, fat g) ver. Makrolar porsiyonun tamamı içindir, 100g için değil. Sadece şu JSON şemasına uygun çıktıyı üret: {"mealName": string, "items": [{"name": string, "nameEn": string, "grams": number, "confidence": "high"|"medium"|"low", "calories": number, "protein": number, "carbs": number, "fat": number}], "confidence": "exact"|"estimated", "notes": string}`
+  const response = await fetchWithTimeout(POLLINATIONS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'pano-nutrition/1.0' },
+    body: JSON.stringify({ model: POLLINATIONS_MODEL, messages: [{ role: 'user', content: prompt }], temperature: 0.2, max_tokens: 1200 }),
+  })
+  if (!response.ok) throw new Error(`AI ${response.status}: ${await response.text()}`)
+  const data = await response.json() as any
+  return analysisSchema.parse(parseAiJson(extractJsonText(data)))
+}
+
+async function analyzeWithKeyedProvider(input: z.infer<typeof requestSchema>, cfg: { apiKey: string; baseUrl: string; model: string }): Promise<z.infer<typeof analysisSchema>> {
+  const { apiKey, baseUrl, model } = cfg
   const content: any[] = [{ type: 'input_text', text: `Yemeği analiz et ve bileşenlerini tanımla. Kullanıcı notu: ${input.description || 'Not yok.'} Fotoğraftaki yemeği/tabağı dikkatle incele: her bileşenin Türkçesini (name), USDA'da aranabilir İngilizce genel adını (nameEn; ör. "grilled chicken breast"), gramajını ve o gramaj için toplam makrolarını (kalori kcal, protein g, karbonhidrat g, yağ g) ver. Makroları porsiyonun tamamı için hesapla, 100g için değil. Emin olmadığında muhafazakâr tahmin yap ve confidence alanını low işaretle. Sadece istenen JSON şemasına uygun çıktıyı üret.` }]
   if (input.imageDataUrl) content.push({ type: 'input_image', image_url: input.imageDataUrl, detail: 'auto' })
   const itemSchema = { type: 'object', additionalProperties: false, properties: { name: { type: 'string' }, nameEn: { type: 'string' }, grams: { type: 'number' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }, calories: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' } }, required: ['name', 'nameEn', 'grams', 'confidence', 'calories', 'protein', 'carbs', 'fat'] }
   const schema = { type: 'object', additionalProperties: false, properties: { mealName: { type: 'string' }, items: { type: 'array', items: itemSchema }, confidence: { type: 'string', enum: ['exact', 'estimated'] }, notes: { type: 'string' } }, required: ['mealName', 'items', 'confidence', 'notes'] }
   const body = { model, input: [{ role: 'user', content }], text: { format: { type: 'json_schema', name: 'meal_analysis', strict: true, schema } } }
   // OpenCode Go istemci kimliği: kendi User-Agent'ımız + oturum başına sabit session ID
-  const response = await fetch(`${baseUrl}/v1/responses`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'User-Agent': 'pano-nutrition/1.0', 'x-opencode-session': randomUUID() }, body: JSON.stringify(body) })
+  const response = await fetchWithTimeout(`${baseUrl}/v1/responses`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'User-Agent': 'pano-nutrition/1.0', 'x-opencode-session': randomUUID() }, body: JSON.stringify(body) }, 60_000)
   if (!response.ok) throw new Error(`AI ${response.status}: ${await response.text()}`)
   const data = await response.json() as any
   return analysisSchema.parse(parseAiJson(extractJsonText(data)))

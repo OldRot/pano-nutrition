@@ -75,7 +75,7 @@ GOOGLE_REDIRECT_URI=...
 APP_BASE_URL=...
 ```
 
-AI analizi için `OPENCODE_API_KEY` tanımlıysa istekler OpenCode Go uç noktasına (`https://opencode.ai/inference/go/openai`) `muse-ember-1.1-free` modeliyle gider (görsel + yapılandırılmış JSON destekler; ücretsiz modelde istekler 30 gün saklanır, eğitim amaçlı kullanılmaz). Anahtarı yalnızca Render **Environment** değişkeni olarak ekleyin, sohbete/koda yazmayın. `/api/health` yanıtındaki `model` alanı canlıda hangi modelin etkin olduğunu gösterir.
+AI analizi için `OPENCODE_API_KEY` tanımlıysa istekler OpenCode Go uç noktasına (`https://opencode.ai/inference/go/openai`) `muse-ember-1.1-free` modeliyle gider (görsel + yapılandırılmış JSON destekler; ücretsiz modelde istekler 30 gün saklanır, eğitim amaçlı kullanılmaz). Anahtar yoksa anahtarsız Pollinations Classic katmanı (`openai-fast`, yalnızca metin; fotoğraf görülemez) kullanılır ve `AI_KEYLESS_ENABLED=0` ile kapatılabilir. Anahtarı yalnızca Render **Environment** değişkeni olarak ekleyin, sohbete/koda yazmayın. `/api/health` yanıtındaki `model` alanı canlıda hangi modelin etkin olduğunu gösterir.
 
 Yerel analiz, "150 g tavuk ve 1 dilim ekmek" gibi çoklu yemek cümlelerini parçalayıp her bileşeni ayrı eşleştirir. Miktar yazılmazsa 100 g varsayılır; `yarım`, `çeyrek`, `iki adet`, `bir kase` gibi ifadeler anlaşılır. Fotoğraf analiz sırasında API'ye gönderilir; sunucuda kalıcı dosya olarak saklanmaz ve fotoğraflar cihazda saklanmadan önce küçültülüp JPEG'e çevrilir.
 
