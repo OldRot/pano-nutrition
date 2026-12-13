@@ -56,6 +56,23 @@ function rateLimit(prefix: string, limit: number, windowMs: number) {
   }
 }
 
+// Günlük AI kotası: kullanıcı başına (bellek içi, tek örnek dağıtım varsayımı).
+// Anahtarlı sağlayıcının (ör. Muse Ember) kotasını kötüye kullanıma karşı sınırlar.
+const aiDailyBuckets = new Map<string, { date: string; count: number }>()
+const AI_DAILY_LIMIT = Math.max(1, Number(process.env.AI_DAILY_LIMIT_PER_USER || 30) || 30)
+function consumeAiQuota(user: any): boolean {
+  const key = String(user?.sub || user?.email || 'unknown')
+  const today = new Date().toISOString().slice(0, 10)
+  let bucket = aiDailyBuckets.get(key)
+  if (!bucket || bucket.date !== today) {
+    bucket = { date: today, count: 0 }
+    aiDailyBuckets.set(key, bucket)
+  }
+  if (bucket.count >= AI_DAILY_LIMIT) return false
+  bucket.count += 1
+  return true
+}
+
 const requestSchema = z.object({
   description: z.string().max(2000).default(''),
   imageDataUrl: z.string().max(12_000_000).optional(),
@@ -105,11 +122,21 @@ app.post('/api/analyze', rateLimit('analyze', 30, 60_000), async (req, res) => {
 
   try {
     // AI quota is spent only for signed-in users; guests fall back to local analysis.
-    const analysis = aiEnabled() && getAuthUser(req)
-      ? await analyzeWithAI(parsed.data)
-      : localAnalysis(parsed.data.description)
+    const user = getAuthUser(req)
+    let quotaExceeded = false
+    let analysis
+    if (user && aiEnabled()) {
+      if (consumeAiQuota(user)) {
+        analysis = await analyzeWithAI(parsed.data)
+      } else {
+        quotaExceeded = true
+        analysis = localAnalysis(parsed.data.description)
+      }
+    } else {
+      analysis = localAnalysis(parsed.data.description)
+    }
     const nutrition = await enrichNutrition(analysis)
-    res.json({ ...nutrition, requestDescription: parsed.data.description })
+    res.json({ ...nutrition, requestDescription: parsed.data.description, ...(quotaExceeded ? { warning: 'Günlük AI analiz kotan doldu; yerel katalogla tahmin yapıldı.' } : {}) })
   } catch (error) {
     console.error(error)
     const fallback = localAnalysis(parsed.data.description)
