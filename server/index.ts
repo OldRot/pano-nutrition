@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { estimateGrams, matchLocalFood, parseLocalFoods, LOCAL_CATALOG, type FoodCandidate, type Macro } from './catalog.js'
 import { registerUser, loginUser, verifyToken, findOrCreateGoogleUser } from './auth.js'
@@ -77,7 +77,18 @@ const analysisSchema = z.object({
   notes: z.string().optional(),
 })
 
-app.get('/api/health', (_req, res) => res.json({ ok: true, ai: Boolean(process.env.OPENAI_API_KEY) }))
+// AI sağlayıcı yapılandırması: OPENCODE_API_KEY varsa varsayılan Muse Ember 1.1 Free
+// (OpenCode Go inference ucu), yoksa klasik OPENAI_API_KEY akışı kullanılır.
+function aiConfig() {
+  const opencodeKey = process.env.OPENCODE_API_KEY
+  const apiKey = opencodeKey || process.env.OPENAI_API_KEY || process.env.AI_API_KEY
+  const baseUrl = (process.env.AI_BASE_URL || process.env.OPENAI_BASE_URL || (opencodeKey ? 'https://opencode.ai/inference/go/openai' : 'https://api.openai.com')).replace(/\/+$/, '')
+  const model = process.env.AI_MODEL || (opencodeKey ? 'muse-ember-1.1-free' : process.env.OPENAI_MODEL || 'gpt-4.1-mini')
+  return { apiKey, baseUrl, model }
+}
+function aiEnabled() { return Boolean(aiConfig().apiKey) }
+
+app.get('/api/health', (_req, res) => res.json({ ok: true, ai: aiEnabled(), model: aiEnabled() ? aiConfig().model : null }))
 app.get('/api/catalog', (_req, res) => res.json(LOCAL_CATALOG))
 
 app.post('/api/analyze', rateLimit('analyze', 30, 60_000), async (req, res) => {
@@ -86,7 +97,7 @@ app.post('/api/analyze', rateLimit('analyze', 30, 60_000), async (req, res) => {
 
   try {
     // AI quota is spent only for signed-in users; guests fall back to local analysis.
-    const analysis = process.env.OPENAI_API_KEY && getAuthUser(req)
+    const analysis = aiEnabled() && getAuthUser(req)
       ? await analyzeWithAI(parsed.data)
       : localAnalysis(parsed.data.description)
     const nutrition = await enrichNutrition(analysis)
@@ -143,14 +154,14 @@ function parseAiJson(text: string): unknown {
 }
 
 async function analyzeWithAI(input: z.infer<typeof requestSchema>): Promise<z.infer<typeof analysisSchema>> {
-  const apiKey = process.env.OPENAI_API_KEY!
-  const baseUrl = (process.env.OPENAI_BASE_URL || 'https://api.openai.com').replace(/\/+$/, '')
+  const { apiKey, baseUrl, model } = aiConfig()
   const content: any[] = [{ type: 'input_text', text: `Yemeği analiz et ve bileşenlerini tanımla. Kullanıcı notu: ${input.description || 'Not yok.'} Fotoğraftaki yemeği/tabağı dikkatle incele: her bileşenin Türkçesini (name), USDA'da aranabilir İngilizce genel adını (nameEn; ör. "grilled chicken breast"), gramajını ve o gramaj için toplam makrolarını (kalori kcal, protein g, karbonhidrat g, yağ g) ver. Makroları porsiyonun tamamı için hesapla, 100g için değil. Emin olmadığında muhafazakâr tahmin yap ve confidence alanını low işaretle. Sadece istenen JSON şemasına uygun çıktıyı üret.` }]
   if (input.imageDataUrl) content.push({ type: 'input_image', image_url: input.imageDataUrl, detail: 'auto' })
   const itemSchema = { type: 'object', additionalProperties: false, properties: { name: { type: 'string' }, nameEn: { type: 'string' }, grams: { type: 'number' }, confidence: { type: 'string', enum: ['high', 'medium', 'low'] }, calories: { type: 'number' }, protein: { type: 'number' }, carbs: { type: 'number' }, fat: { type: 'number' } }, required: ['name', 'nameEn', 'grams', 'confidence', 'calories', 'protein', 'carbs', 'fat'] }
   const schema = { type: 'object', additionalProperties: false, properties: { mealName: { type: 'string' }, items: { type: 'array', items: itemSchema }, confidence: { type: 'string', enum: ['exact', 'estimated'] }, notes: { type: 'string' } }, required: ['mealName', 'items', 'confidence', 'notes'] }
-  const body = { model: process.env.OPENAI_MODEL || 'gpt-4.1-mini', input: [{ role: 'user', content }], text: { format: { type: 'json_schema', name: 'meal_analysis', strict: true, schema } } }
-  const response = await fetch(`${baseUrl}/v1/responses`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const body = { model, input: [{ role: 'user', content }], text: { format: { type: 'json_schema', name: 'meal_analysis', strict: true, schema } } }
+  // OpenCode Go istemci kimliği: kendi User-Agent'ımız + oturum başına sabit session ID
+  const response = await fetch(`${baseUrl}/v1/responses`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'User-Agent': 'pano-nutrition/1.0', 'x-opencode-session': randomUUID() }, body: JSON.stringify(body) })
   if (!response.ok) throw new Error(`AI ${response.status}: ${await response.text()}`)
   const data = await response.json() as any
   return analysisSchema.parse(parseAiJson(extractJsonText(data)))
